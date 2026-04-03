@@ -1,0 +1,140 @@
+{
+  "name": "Mount video (images)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "videos_duration",
+              "type": "array"
+            },
+            {
+              "name": "video_prefix_name"
+            }
+          ]
+        }
+      },
+      "id": "61d86c59-9501-4267-8b96-af5bd40a8ad4",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        0,
+        0
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const { execSync } = require('child_process');\nconst TRANSITION_DURATION = 0.8;\nconst FPS = 25;\nconst items = $('Start').first().json.videos_duration\nconst count = items.length;\nconst durations = items.map(item => Number(item.json.display_seconds ?? 3));\nconst totalDuration = durations.reduce((a, b) => a + b, 0);\n\nconst transitions = [\n  'fade', 'slideleft', 'slideright', 'slideup', 'slidedown',\n  'circlecrop', 'rectcrop', 'distance', 'fadeblack', 'fadewhite',\n  'radial', 'smoothleft', 'smoothright', 'smoothup', 'smoothdown',\n  'circleopen', 'circleclose', 'dissolve', 'pixelize',\n  'wipeleft', 'wiperight', 'wipeup', 'wipedown',\n];\n\nconst getTransition = () => transitions[Math.floor(Math.random() * transitions.length)];\n\n// Генеруємо чорне відео 2 секунди\nexecSync(\n  `ffmpeg -y -f lavfi -i color=black:size=1080x1920:rate=${FPS} ` +\n  `-t 2 -c:v libx264 -pix_fmt yuv420p /data/black.mp4`\n);\n\n// Всі відео кліпи + чорний екран + аудіо\nlet inputs = '';\nfor (let i = 0; i < count; i++) {\n  inputs += `-i /data/${$('Start').first().json.video_prefix_name}_frame${i}_zoom.mp4 `;\n}\ninputs += `-i /data/black.mp4 `;\ninputs += `-i /data/${$('Start').first().json.video_prefix_name}.mp3 `;\n\nconst blackIndex = count;\nconst audioIndex = count + 1;\n\n// Додаємо чорний кліп до масиву тривалостей для правильного offset\nconst allDurations = [...durations, 2];\nconst allCount = count + 1; // відео кліпи + чорний\n\nlet filter = '';\nlet lastOutput = '[0:v]';\n\nfor (let i = 1; i < allCount; i++) {\n  const offset = allDurations.slice(0, i).reduce((a, b) => a + b, 0) - TRANSITION_DURATION * i;\n  const transition = i === allCount - 1 ? 'fade' : getTransition(); // ← останній перехід завжди fade\n  const output = i === allCount - 1 ? '[outv]' : `[v${i}]`;\n  filter += `${lastOutput}[${i}:v]xfade=transition=${transition}:duration=${TRANSITION_DURATION}:offset=${offset}${output};`;\n  lastOutput = `[v${i}]`;\n}\n\n// Аудіо без змін\nfilter += `[${audioIndex}:a]acopy[outa]`;\n\nexecSync(\n  `ffmpeg -y ${inputs} ` +\n  `-filter_complex \"${filter}\" ` +\n  `-map \"[outv]\" ` +\n  `-map \"[outa]\" ` +\n  `-c:v libx264 -pix_fmt yuv420p -r ${FPS} ` +\n  `-c:a aac -b:a 192k ` +\n  `/data/${$('Start').first().json.video_prefix_name}-output.mp4`\n);\n\nreturn [{ json: { status: 'done' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "6f15753d-8775-484d-a93a-bd2f4f675cb5",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "command": "=ffmpeg -y -i /data/{{ $('Start').item.json.video_prefix_name }}-output.mp4 -vf \"subtitles=/data/{{ $('Start').item.json.video_prefix_name }}-subtitles.srt:fontsdir=/data/fonts:force_style='FontName=Montserrat-Bold,FontSize=24,Bold=1,PrimaryColour=&H00ffffff,Outline=1.3,OutlineColour=&H00000000,Shadow=1,Alignment=2,MarginV=100'\" -c:v libx264 -pix_fmt yuv420p -c:a copy /data/{{ $('Start').item.json.video_prefix_name }}-output_sub.mp4"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        592,
+        0
+      ],
+      "id": "ace93300-3834-4f53-b7ec-4fc65d0c34d8",
+      "name": "Execute Command3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { execSync } = require('child_process');\nconst fs = require('fs');\n\nconst musicFiles = fs.readdirSync('/data/music')\n  .filter(f => f.match(/\\.(mp3|wav|ogg|m4a|aac)$/i));\n\nconst randomMusic = musicFiles[Math.floor(Math.random() * musicFiles.length)];\nconst musicPath = `/data/music/${randomMusic}`;\n\nconst videoDurationRaw = execSync(\n  `ffprobe -v error -show_entries format=duration -of csv=p=0 /data/${$('Start').first().json.video_prefix_name}-output_sub.mp4`\n).toString().trim();\nconst videoDuration = parseFloat(videoDurationRaw);\n\nexecSync(\n  `ffmpeg -y ` +\n  `-i /data/${$('Start').first().json.video_prefix_name}-output_sub.mp4 ` +\n  `-i ${musicPath} ` +\n  `-filter_complex ` +\n  `\"[1:a]aloop=loop=-1:size=2e+09,atrim=0:${videoDuration},` +\n  `afade=t=out:st=${videoDuration - 2}:d=2,volume=0.15[music];` +\n  `[0:a]apad=pad_dur=2[voice];` +   // ← голос продовжуємо тишею на 2с\n  `[voice][music]amix=inputs=2:duration=longest[outa]\" ` +  // ← longest замість first\n  `-map 0:v ` +\n  `-map \"[outa]\" ` +\n  `-c:v copy ` +\n  `-c:a aac -b:a 192k ` +\n  `/data/${$('Start').first().json.video_prefix_name}-output_final.mp4`\n);\n\nreturn [{\n  json: { status: 'done', musicUsed: randomMusic },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        0
+      ],
+      "id": "0b1666da-50d9-4a55-8557-404c4051604d",
+      "name": "Code in JavaScript8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { spawn } = require('child_process');\nconst items = $input.first().json.videos_duration;\nconst count = items.length;\nconst FPS = 25;\n\nconst runFFmpeg = (args, label) => new Promise((resolve, reject) => {\n  const proc = spawn('ffmpeg', args);\n  let stderr = '';\n  proc.stderr.on('data', data => { stderr += data.toString(); });\n  proc.on('close', code => {\n    if (code === 0) resolve();\n    else reject(new Error(`[${label}] ffmpeg failed (code ${code}):\\n${stderr.slice(-300)}`));\n  });\n  proc.on('error', err => reject(new Error(`[${label}] spawn error: ${err.message}`)));\n});\n\n\nconst BATCH_SIZE = 3;\n\nfor (let batch = 0; batch < count; batch += BATCH_SIZE) {\n  const batchItems = items.slice(batch, batch + BATCH_SIZE);\n  \n  await Promise.all(batchItems.map((item, j) => {\n    const i = batch + j;\n    const duration = Number(items[i].json.display_seconds ?? 3) + 0.8;\n    const frames = Math.round(duration * FPS);\n\n    return runFFmpeg([\n      '-y', '-loop', '1',\n      '-i', `/data/frame${i}.png`,\n      '-vf', `scale=8000:-1,zoompan=z='zoom+0.0015':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1080x1920:fps=${FPS},setpts=N/FRAME_RATE/TB`,\n      '-t', String(duration),\n      '-r', String(FPS),\n      '-c:v', 'libx264',\n      '-pix_fmt', 'yuv420p',\n      `/data/${$input.first().json.video_prefix_name}_frame${i}_zoom.mp4`\n    ], `frame${i}`);\n  }));\n}\n\nreturn [{ json: { status: 'done', frames: count } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "5156efbe-54f6-4ad0-9950-ad7b4e5254a6",
+      "name": "Create zoom videos"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Execute Command3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create zoom videos": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create zoom videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2549ceef-b0e2-4dc4-84b3-f80fe730cf7d",
+  "meta": {
+    "instanceId": "9ac2ee71da9baa4ed0d9f2154006e3c789c97d5c4207a62666370c0093767802"
+  },
+  "id": "l7tilUxOmGQOKDQD",
+  "tags": []
+}

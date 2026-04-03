@@ -1,0 +1,162 @@
+{
+  "name": "Generate voice and subtitiles",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const alignment = $input.first().json.alignment;\nconst chars = alignment.characters;\nconst starts = alignment.character_start_times_seconds;\nconst ends = alignment.character_end_times_seconds;\n\n// Збираємо символи в слова\nconst words = [];\nlet currentWord = '';\nlet wordStart = 0;\n\nfor (let i = 0; i < chars.length; i++) {\n  const char = chars[i];\n\n  if (char === ' ' || i === chars.length - 1) {\n    if (char !== ' ') currentWord += char;\n\n    if (currentWord.trim()) {\n      words.push({\n        word: currentWord.trim(),\n        start: wordStart,\n        end: ends[i - (char === ' ' ? 1 : 0)]\n      });\n    }\n\n    currentWord = '';\n    wordStart = starts[i + 1] ?? ends[i];\n  } else {\n    if (currentWord === '') wordStart = starts[i];\n    currentWord += char;\n  }\n}\n\n// Групуємо динамічно по довжині\nconst MAX_CHARS = 12;\nconst subtitles = [];\nlet i = 0;\n\nwhile (i < words.length) {\n  const word = words[i];\n\n  if (\n    word.word.length <= MAX_CHARS &&\n    words[i + 1] &&\n    (word.word + ' ' + words[i + 1].word).length <= MAX_CHARS\n  ) {\n    subtitles.push({\n      text: word.word + ' ' + words[i + 1].word,\n      start: word.start,\n      end: words[i + 1].end\n    });\n    i += 2;\n  } else {\n    subtitles.push({\n      text: word.word,\n      start: word.start,\n      end: word.end\n    });\n    i += 1;\n  }\n}\n\nreturn [{ json: { subtitles } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        144
+      ],
+      "id": "99880e48-4f76-464d-8fbf-c611d0fc6208",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "text"
+            },
+            {
+              "name": "file_name"
+            },
+            {
+              "name": "voice_id"
+            }
+          ]
+        }
+      },
+      "id": "0256ac1d-d84e-454c-a7ee-64e54e586e2f",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -608,
+        144
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\n\nconst audioBase64 = $input.first().json.audio_base64;\nconst alignment = $input.first().json.alignment;\n\n// Save MP3\nconst audioBuffer = Buffer.from(audioBase64, 'base64');\nfs.writeFileSync(`/data/${$('Start').first().json.file_name}.mp3`, audioBuffer);\n\nreturn [{ json: { alignment } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        144
+      ],
+      "id": "441858f4-7a90-46ea-a18f-bce9948d0b11",
+      "name": "MP3 and alignment",
+      "notesInFlow": false,
+      "notes": "Save mp3 to file and return alignment"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.elevenlabs.io/v1/text-to-speech/{{ $json.voice_id }}/with-timestamps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "elevenLabsApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.text.replaceAll(/\"/g, '') }}\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"voice_settings\": {\n    \"stability\": 0.5,\n    \"similarity_boost\": 0.75\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -416,
+        144
+      ],
+      "id": "c1f2ede6-639e-41c7-bc2e-852f065fcd2a",
+      "name": "ElevenLabs text to speach",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WDJDWN3LHUkOwmkD",
+          "name": "Header Auth account"
+        },
+        "elevenLabsApi": {
+          "id": "OPAutqCjcjVLB6IM",
+          "name": "ElevenLabs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const subtitles = $input.first().json.subtitles;\nconst fs = require('fs');\n\n\nconst toSRT = (seconds) => {\n  const h = Math.floor(seconds / 3600).toString().padStart(2, '0');\n  const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');\n  const s = Math.floor(seconds % 60).toString().padStart(2, '0');\n  const ms = Math.round((seconds % 1) * 1000).toString().padStart(3, '0');\n  return `${h}:${m}:${s},${ms}`;\n};\n\nconst srtContent = subtitles.map((sub, i) => (\n  `${i + 1}\\n` +\n  `${toSRT(sub.start)} --> ${toSRT(sub.end)}\\n` +\n  `${sub.text}\\n`\n)).join('\\n');\n\nfs.writeFileSync(`/data/${$('Start').first().json.file_name}-subtitles.srt`, srtContent);\n\nreturn [{ json: { status: 'done', count: subtitles.length } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        144
+      ],
+      "id": "8a28de68-1c46-4164-a09a-f7df9251c82f",
+      "name": "Create .srt file"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Create .srt file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "ElevenLabs text to speach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MP3 and alignment": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ElevenLabs text to speach": {
+      "main": [
+        [
+          {
+            "node": "MP3 and alignment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "bf5ffb53-4eae-4785-b71e-4ae2bf422c35",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9ac2ee71da9baa4ed0d9f2154006e3c789c97d5c4207a62666370c0093767802"
+  },
+  "id": "AiXlkfApmYUfqH1W",
+  "tags": []
+}

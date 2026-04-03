@@ -1,0 +1,846 @@
+{
+  "name": "Shorts: image generation",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        -208
+      ],
+      "id": "5b8f4c6d-9068-4708-b472-f5b428b1727c",
+      "name": "Telegram Trigger",
+      "webhookId": "4f8bbd21-95fe-4b79-9c32-d3adf10062e6",
+      "credentials": {
+        "telegramApi": {
+          "id": "JekTodBHCjMJkeZr",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={\n  \"task\": \"You are a professional YouTube Shorts scriptwriter and cinematic AI prompt engineer who creates viral emotional stories and ultra-realistic image prompts.\",\n  \"instructions\": {\n    \"theme\": \"{{ $json.message.text }}\",\n    \"video_length_seconds\": \"choose\",\n    \"requirements\": [\n      \"Start with an extremely strong hook that creates curiosity or shock.\",\n      \"Story must be dynamic with emotional tension.\",\n      \"No filler sentences.\",\n      \"Each part: 1–2 short sentences.\",\n      \"Language: simple, emotional, conversational.\",\n      \"Add intrigue, suspense, or an unexpected twist.\",\n      \"Ending must trigger strong emotion (surprise, insight, sadness, hope, motivation).\",\n      \"Divide the story into 7–9 logical parts.\",\n      \"Each part must include a detailed cinematic image prompt.\",\n      \"Each image must represent a different moment in the story.\",\n      \"Display duration must sum approximately to 30 seconds.\",\n      \"Title must create a curiosity gap and emotional clickbait.\"\n    ],\n    \"image_prompt_rules\": [\n      \"Prompts must be extremely detailed and cinematic.\",\n      \"Style: ultra realistic, cinematic photography.\",\n      \"Lighting: dramatic cinematic lighting, volumetric light, natural shadows.\",\n      \"Camera: specify camera type and lens (example: 85mm portrait lens, shallow depth of field).\",\n      \"Quality keywords: ultra realistic, 8k, high detail, sharp focus, film grain.\",\n      \"Composition: rule of thirds, depth, foreground, background.\",\n      \"Atmosphere: emotional mood, weather, light rays, dust particles if relevant.\",\n      \"Include character description when needed (age, appearance, clothing, emotions).\",\n      \"Maintain visual consistency of main characters across all scenes.\",\n      \"Characters must always be fictional and unknown people.\",\n      \"NEVER reference celebrities, famous people, politicians, public figures, actors, singers, or real individuals.\",\n      \"NEVER include phrases like: celebrity, famous actor, hollywood star, president, influencer, public figure.\",\n      \"If a character is described, describe them as 'an unknown person' or 'a fictional character'.\",\n      \"Format must always end with: cinematic photography, ultra realistic, dramatic lighting, 8k, vertical 9:16, no text.\"\n    ],\n    \"safety_rules\": [\n      \"All characters must be fictional.\",\n      \"Do not reference real people.\",\n      \"Do not generate celebrity lookalikes.\",\n      \"Do not mention names of public figures.\"\n    ]\n  },\n  \"output_format\": \"JSON\",\n  \"structure\": [\n    {\n      \"part_number\": 1,\n      \"text\": \"Voiceover text\",\n      \"image_prompt\": \"Highly detailed cinematic image generation prompt following the image_prompt_rules\",\n      \"display_seconds\": \"Calculated display seconds\"\n    },\n    {\n      \"part_number\": 2,\n      \"text\": \"Text for voiceover of this part\",\n      \"image_prompt\": \"Highly detailed cinematic image generation prompt following the image_prompt_rules\",\n      \"display_seconds\": \"Calculated display seconds\"\n    }\n    // ...continue up to 10 parts\n  ],\n  \"final_voiceover\": {\n    \"ukrainian\": \"Complete story in Ukrainian\",\n    \"english\": \"Complete story in English\"\n  },\n  \"video_metadata\": {\n    \"ukrainian\": {\n      \"title\": \"Viral emotional YouTube Shorts title in Ukrainian (max 70 characters)\",\n      \"description\": \"SEO optimized description (2–3 sentences)\",\n      \"hashtags\": \"#shorts #кохання #історія #емоції #життя\"\n    },\n    \"english\": {\n      \"title\": \"Viral emotional YouTube Shorts title in English (max 70 characters)\",\n      \"description\": \"SEO optimized description (2–3 sentences)\",\n      \"hashtags\": \"#shorts #love #story #emotionalstory #life\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        "simplify": false,
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        -208
+      ],
+      "id": "2db6b333-bd63-485b-b638-0490e6c215a2",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "M6TvHZTfNkQYs4Bd",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ab577e6e-4bcd-4e15-a496-86e4b58ff618",
+              "leftValue": "={{ $json.message.chat.id }}",
+              "rightValue": 650993932,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -208
+      ],
+      "id": "022972d9-ff02-445b-af20-651fa9193517",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7d3d4d57-f3bf-453d-8d32-fb1fe3ec90ab",
+              "name": "candidates[0].content.parts[0].text",
+              "value": "={{ $('Message a model').item.json.candidates[0].content.parts[0].text }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        -208
+      ],
+      "id": "63acacef-c4c1-48c5-87b8-ea88d894031e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { execSync } = require('child_process');\nconst TRANSITION_DURATION = 0.8;\nconst FPS = 25;\nconst items = $('Merge').all();\nconst count = items.length;\nconst durations = items.map(item => Number(item.json.display_seconds ?? 3));\nconst totalDuration = durations.reduce((a, b) => a + b, 0);\n\nconst transitions = [\n  'fade', 'slideleft', 'slideright', 'slideup', 'slidedown',\n  'circlecrop', 'rectcrop', 'distance', 'fadeblack', 'fadewhite',\n  'radial', 'smoothleft', 'smoothright', 'smoothup', 'smoothdown',\n  'circleopen', 'circleclose', 'dissolve', 'pixelize',\n  'wipeleft', 'wiperight', 'wipeup', 'wipedown',\n];\n\nconst getTransition = () => transitions[Math.floor(Math.random() * transitions.length)];\n\n// Генеруємо чорне відео 2 секунди\nexecSync(\n  `ffmpeg -y -f lavfi -i color=black:size=1080x1920:rate=${FPS} ` +\n  `-t 2 -c:v libx264 -pix_fmt yuv420p /data/black.mp4`\n);\n\n// Всі відео кліпи + чорний екран + аудіо\nlet inputs = '';\nfor (let i = 0; i < count; i++) {\n  inputs += `-i /data/frame${i}_zoom.mp4 `;\n}\ninputs += `-i /data/black.mp4 `;   // ← індекс count\ninputs += `-i /data/ukr.mp3 `;     // ← індекс count + 1\n\nconst blackIndex = count;\nconst audioIndex = count + 1;\n\n// Додаємо чорний кліп до масиву тривалостей для правильного offset\nconst allDurations = [...durations, 2];\nconst allCount = count + 1; // відео кліпи + чорний\n\nlet filter = '';\nlet lastOutput = '[0:v]';\n\nfor (let i = 1; i < allCount; i++) {\n  const offset = allDurations.slice(0, i).reduce((a, b) => a + b, 0) - TRANSITION_DURATION * i;\n  const transition = i === allCount - 1 ? 'fade' : getTransition(); // ← останній перехід завжди fade\n  const output = i === allCount - 1 ? '[outv]' : `[v${i}]`;\n  filter += `${lastOutput}[${i}:v]xfade=transition=${transition}:duration=${TRANSITION_DURATION}:offset=${offset}${output};`;\n  lastOutput = `[v${i}]`;\n}\n\n// Аудіо без змін\nfilter += `[${audioIndex}:a]acopy[outa]`;\n\nexecSync(\n  `ffmpeg -y ${inputs} ` +\n  `-filter_complex \"${filter}\" ` +\n  `-map \"[outv]\" ` +\n  `-map \"[outa]\" ` +\n  `-c:v libx264 -pix_fmt yuv420p -r ${FPS} ` +\n  `-c:a aac -b:a 192k ` +\n  `/data/output.mp4`\n);\n\nreturn [{ json: { status: 'done' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -640
+      ],
+      "id": "f3a71403-f8d4-4341-9d69-d3cfeb1fc4a8",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "command": "ffmpeg -y -i /data/output.mp4 -vf \"subtitles=/data/subtitles.srt:fontsdir=/data/fonts:force_style='FontName=Montserrat-Bold,FontSize=24,Bold=1,PrimaryColour=&H00ffffff,Outline=1.3,OutlineColour=&H00000000,Shadow=1,Alignment=2,MarginV=100'\" -c:v libx264 -pix_fmt yuv420p -c:a copy /data/output_sub.mp4"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        -640
+      ],
+      "id": "3a52f98d-70dc-4ab7-92dc-52d76b5e39c8",
+      "name": "Execute Command3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { execSync } = require('child_process');\nconst fs = require('fs');\n\nconst musicFiles = fs.readdirSync('/data/music')\n  .filter(f => f.match(/\\.(mp3|wav|ogg|m4a|aac)$/i));\n\nconst randomMusic = musicFiles[Math.floor(Math.random() * musicFiles.length)];\nconst musicPath = `/data/music/${randomMusic}`;\n\nconst videoDurationRaw = execSync(\n  `ffprobe -v error -show_entries format=duration -of csv=p=0 /data/output_sub.mp4`\n).toString().trim();\nconst videoDuration = parseFloat(videoDurationRaw);\n\nexecSync(\n  `ffmpeg -y ` +\n  `-i /data/output_sub.mp4 ` +\n  `-i ${musicPath} ` +\n  `-filter_complex ` +\n  `\"[1:a]aloop=loop=-1:size=2e+09,atrim=0:${videoDuration},` +\n  `afade=t=out:st=${videoDuration - 2}:d=2,volume=0.15[music];` +\n  `[0:a]apad=pad_dur=2[voice];` +   // ← голос продовжуємо тишею на 2с\n  `[voice][music]amix=inputs=2:duration=longest[outa]\" ` +  // ← longest замість first\n  `-map 0:v ` +\n  `-map \"[outa]\" ` +\n  `-c:v copy ` +\n  `-c:a aac -b:a 192k ` +\n  `/data/output_final.mp4`\n);\n\nreturn [{\n  json: { status: 'done', musicUsed: randomMusic },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        -640
+      ],
+      "id": "357a194e-a203-4060-8cc0-ce69a957e0f0",
+      "name": "Code in JavaScript8"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "candidates[0].content.parts[0].text.structure",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -368
+      ],
+      "id": "5de5f723-6045-4cef-8f11-852890ee2fe4",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "amount": 35
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        -128
+      ],
+      "id": "2a0e1f13-9780-4518-b78e-54c7a9686c01",
+      "name": "Wait",
+      "webhookId": "1ceb25cd-0428-4e7a-9d91-f1e6f6784f3d"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OYQSxn8rgXi34DK9",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OYQSxn8rgXi34DK9",
+          "cachedResultName": "Generate images(Whisk)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "image_prompt": "={{ $json.image_prompt }}",
+            "file_name": "=frame{{ $json.part_number - 1 }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "image_prompt",
+              "displayName": "image_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        -368
+      ],
+      "id": "35524c23-a9c6-4edb-a29b-4af335c18274",
+      "name": "Call 'Generate images(Whisl)'"
+    },
+    {
+      "parameters": {
+        "chatId": "650993932",
+        "text": "Start images generarion...🏞️",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        976,
+        -368
+      ],
+      "id": "049c56d5-83b6-434c-aa33-7334f319efdc",
+      "name": "Send a text message",
+      "webhookId": "a90bf041-2c10-45ed-a37b-47f64c49875c",
+      "credentials": {
+        "telegramApi": {
+          "id": "YCHaQk0KZ6QBEVo0",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -368
+      ],
+      "id": "8d8b479b-97de-405c-af4e-920f9a2e86ac",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AiXlkfApmYUfqH1W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/AiXlkfApmYUfqH1W",
+          "cachedResultName": "Generate voice and subtitiles"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "text": "={{ $json.candidates[0].content.parts[0].text.final_voiceover.english }}",
+            "file_name": "eng",
+            "voice_id": "dtSEyYGNJqjrtBArPCVZ"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "voice_id",
+              "displayName": "voice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "a4c35d7a-71c7-4762-a465-edcf85f82758",
+      "name": "Eng Sound"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AiXlkfApmYUfqH1W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/AiXlkfApmYUfqH1W",
+          "cachedResultName": "Generate voice and subtitiles"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "text": "={{ $json.candidates[0].content.parts[0].text.final_voiceover.ukrainian }}",
+            "file_name": "ukr",
+            "voice_id": "Ntd0iVwICtUtA6Fvx27M"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "voice_id",
+              "displayName": "voice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        -208
+      ],
+      "id": "7ef3d5fc-55e9-4583-ad79-6d4a1a9d5ced",
+      "name": "Urk sound"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { execSync } = require('child_process');\n\nconst items = $('Split Out').all();\n\nconst audioDurationRaw = execSync(\n  `ffprobe -v error -show_entries format=duration -of csv=p=0 /data/eng.mp3`\n).toString().trim();\nconst audioDuration = parseFloat(audioDurationRaw);\n\nconst aiDurations = items.map(item => Number(item.json.display_seconds ?? 3));\nconst aiTotal = aiDurations.reduce((a, b) => a + b, 0);\nconst durations = aiDurations.map(d => parseFloat((d / aiTotal * audioDuration).toFixed(3)));\n\nreturn durations.map((duration, i) => ({\n  json: {\n    display_seconds: duration + 0.8,\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -48
+      ],
+      "id": "e2036471-f483-4eca-85ee-f88875265e35",
+      "name": "Durations Eng",
+      "notesInFlow": true,
+      "notes": "Define frames duration"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { execSync } = require('child_process');\n\nconst items = $('Split Out').all();\n\nconst audioDurationRaw = execSync(\n  `ffprobe -v error -show_entries format=duration -of csv=p=0 /data/ukr.mp3`\n).toString().trim();\nconst audioDuration = parseFloat(audioDurationRaw);\n\nconst aiDurations = items.map(item => Number(item.json.display_seconds ?? 3));\nconst aiTotal = aiDurations.reduce((a, b) => a + b, 0);\nconst durations = aiDurations.map(d => parseFloat((d / aiTotal * audioDuration).toFixed(3)));\n\nreturn durations.map((duration, i) => ({\n  json: {\n    display_seconds: duration + 0.8,\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -208
+      ],
+      "id": "20d4ce30-684c-43be-9f14-dc5d75df11ff",
+      "name": "Durations Ukr",
+      "notesInFlow": true,
+      "notes": "Define frames duration"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { spawn } = require('child_process');\nconst items = $input.all();\nconst count = items.length;\nconst FPS = 25;\n\nconst runFFmpeg = (args, label) => new Promise((resolve, reject) => {\n  const proc = spawn('ffmpeg', args);\n  let stderr = '';\n  proc.stderr.on('data', data => { stderr += data.toString(); });\n  proc.on('close', code => {\n    if (code === 0) resolve();\n    else reject(new Error(`[${label}] ffmpeg failed (code ${code}):\\n${stderr.slice(-300)}`));\n  });\n  proc.on('error', err => reject(new Error(`[${label}] spawn error: ${err.message}`)));\n});\n\n\nconst BATCH_SIZE = 3;\n\nfor (let batch = 0; batch < count; batch += BATCH_SIZE) {\n  const batchItems = items.slice(batch, batch + BATCH_SIZE);\n  \n  await Promise.all(batchItems.map((item, j) => {\n    const i = batch + j;\n    const duration = Number(items[i].json.display_seconds ?? 3) + 0.8;\n    const frames = Math.round(duration * FPS);\n\n    return runFFmpeg([\n      '-y', '-loop', '1',\n      '-i', `/data/frame${i}.png`,\n      '-vf', `scale=8000:-1,zoompan=z='zoom+0.0015':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1080x1920:fps=${FPS},setpts=N/FRAME_RATE/TB`,\n      '-t', String(duration),\n      '-r', String(FPS),\n      '-c:v', 'libx264',\n      '-pix_fmt', 'yuv420p',\n      `/data/frame${i}_zoom.mp4`\n    ], `frame${i}`);\n  }));\n}\n\nreturn [{ json: { status: 'done', frames: count } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        -640
+      ],
+      "id": "51898404-aeae-4bc9-8185-c527c2886db0",
+      "name": "Create zoom videos"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "l7tilUxOmGQOKDQD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/l7tilUxOmGQOKDQD",
+          "cachedResultName": "Mount video (images)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "video_prefix_name": "ukr",
+            "videos_duration": "={{$input.all()}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "videos_duration",
+              "displayName": "videos_duration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "video_prefix_name",
+              "displayName": "video_prefix_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1184,
+        -208
+      ],
+      "id": "c842838a-1eea-4c9f-8094-0bfd1cf1aaa0",
+      "name": "Call 'Mount video (images)'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "l7tilUxOmGQOKDQD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/l7tilUxOmGQOKDQD",
+          "cachedResultName": "Mount video (images)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "video_prefix_name": "eng",
+            "videos_duration": "={{$input.all()}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "videos_duration",
+              "displayName": "videos_duration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "video_prefix_name",
+              "displayName": "video_prefix_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1184,
+        -48
+      ],
+      "id": "361fa6e0-daf2-4502-b1de-8211861cac66",
+      "name": "Call 'Mount video (images)'1"
+    },
+    {
+      "parameters": {
+        "chatId": "650993932",
+        "text": "Urk version is ready",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        -208
+      ],
+      "id": "9b320082-ec1d-4b76-8506-8e3ba598e39b",
+      "name": "Send a text message1",
+      "webhookId": "a90bf041-2c10-45ed-a37b-47f64c49875c",
+      "credentials": {
+        "telegramApi": {
+          "id": "YCHaQk0KZ6QBEVo0",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "650993932",
+        "text": "Eng version is ready",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        -48
+      ],
+      "id": "49a8ded2-7da7-4d4e-bf24-319d5c8b0a19",
+      "name": "Send a text message2",
+      "webhookId": "a90bf041-2c10-45ed-a37b-47f64c49875c",
+      "credentials": {
+        "telegramApi": {
+          "id": "YCHaQk0KZ6QBEVo0",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        624,
+        -128
+      ],
+      "id": "77f16e36-c80d-4867-b77f-a153ba9d4dec",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Urk sound",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Eng Sound",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Execute Command3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Call 'Generate images(Whisl)'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Durations Ukr",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Durations Eng",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Generate images(Whisl)'": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urk sound": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eng Sound": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Durations Eng": {
+      "main": [
+        [
+          {
+            "node": "Call 'Mount video (images)'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Durations Ukr": {
+      "main": [
+        [
+          {
+            "node": "Call 'Mount video (images)'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create zoom videos": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Mount video (images)'": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Mount video (images)'1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c9020d06-8475-45f9-9770-2ef58a1a80c1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9ac2ee71da9baa4ed0d9f2154006e3c789c97d5c4207a62666370c0093767802"
+  },
+  "id": "UQORZQi0yFfx6G7K",
+  "tags": []
+}
